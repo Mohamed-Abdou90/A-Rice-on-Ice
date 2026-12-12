@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A Race on Ice</title>
+<meta name="description" content="Snowboard racing in two descents: the line you carve first becomes fast ice.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+<canvas id="cv"></canvas>
+<div id="hud" dir="ltr" hidden>
+  <div id="pos"><b></b><span></span></div>
+  <div id="runL" dir="auto"></div>
+  <div id="pts"><b>0</b></div>
+  <div id="map"><i class="end"></i></div>
+  <div id="spd"><b>0</b><span dir="auto"></span><div id="bar"><i></i></div></div>
+  <div id="trick" dir="auto"><p></p><b></b></div>
+  <div id="warn" dir="auto"></div>
+</div>
+<div id="touch" dir="ltr" hidden><div id="stick"><i></i></div><button id="tp" data-k="pause" aria-label="Pause">II</button><button data-k="KeyC"></button><button data-k="ShiftLeft"></button><button data-k="Space"></button><button data-k="KeyF"></button></div>
+<div id="tags" aria-hidden="true"></div>
+<div id="big" aria-live="polite"></div>
+<div id="hint" role="status"></div>
+<main id="title" hidden>
+  <h1 dir="ltr" lang="en">A Race<br>on Ice<svg viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true"><path d="M4 34C120 2 190 58 300 30S480 4 596 30"/><path d="M4 46C130 14 200 68 310 42S470 16 596 42"/></svg></h1>
+  <p id="lead"></p>
+  <div class="row0"><button class="btn" id="play"></button><button class="btn" id="online" hidden></button><button class="btn alt" id="how"></button></div>
+  <button class="txt" id="who"></button>
+  <footer><span id="langs"></span><button class="txt" id="mute"></button><button class="txt" id="qual"></button></footer>
+</main>
+<section id="panel" hidden></section>
+</div>
+<noscript>This game needs JavaScript.</noscript>
+<script src="src/config.js"></script>
+<script src="src/screen.js"></script>
+<script src="src/text.js"></script>
+<script src="src/track.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/people.js"></script>
+<script src="src/nature.js"></script>
+<script src="src/sim.js"></script>
+<script src="src/render.js"></script>
+<script src="src/net.js"></script>
+<script src="src/account.js"></script>
+<script src="src/guide.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
