@@ -89,3 +89,8 @@ html, body { overscroll-behavior: none; } .touch #title { padding-inline: calc(5
 @container app (max-height: 500px) { .lob .code { font-size: 34px; } .lob .crewL img { width: 32px; height: 32px; } .lob .mt svg { aspect-ratio: 3 / 1; } }
 #hint { display: block; } #hint kbd { margin: 0 3px; }
 .mts .mt svg { aspect-ratio: 2 / 1; } @container app (max-height: 500px) { .mts .mt svg { aspect-ratio: 3 / 1; } }
+
+/* chat vocal */
+#mic { position: absolute; z-index: 6; top: 70px; left: calc(14px + var(--sl, 0px)); width: 48px; height: 48px; border-radius: 50%; border: 0; font-size: 22px; background: rgba(10,22,40,.75); color: #fff; cursor: pointer; }
+#mic.off { opacity: .7; } #mic.talk { box-shadow: 0 0 0 4px #3ddc84; }
+#tags span.talk::before { content: '🔊 '; } .crewL li.talk { box-shadow: 0 0 0 3px #3ddc84; } .crewL .vo { font-style: normal; }

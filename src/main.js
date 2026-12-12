@@ -110,7 +110,7 @@
   Ev.gem = quiet(() => { gemK = W.t - gemT < 1.2 ? gemK + 1 : 0; gemT = W.t; Sound.gem(gemK); }); Ev.tick = quiet(c => { big(c); Sound.count(); }); Ev.go = quiet(() => { Sound.count(1); if (W.me.start > .3) big(T.wait(W.me.start.toFixed(1)), 1); else big(T.cnt); }); Ev.slide = quiet(() => { Sound.alarm(); big(T.slide); }); Ev.pad = quiet(() => { Sound.pad(); big(T.pad, 1); }); Ev.mud = quiet(() => { Sound.land('sketchy', 1); big(T.mudT, 1); hint('mud'); }); Ev.punch = o => Net.send({ t: 'hit', to: o.id }); Ev.grind = quiet(v => { if (v) trick(T.tr.grind, ''); else lastTrick = ''; });
 
   /* ---------- commandes ---------- */
-  const keys = {}; addEventListener('keydown', e => { if (/^(INPUT|TEXTAREA|VIDEO)$/.test(e.target.tagName)) return; if (e.ctrlKey && e.code !== 'ControlLeft' || e.metaKey || e.altKey) return; keys[e.code] = 1; if (mode === 'race' && !paused && (e.code === 'Space' || e.code.startsWith('Arrow'))) e.preventDefault(); if (e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyP') pause(!paused); if (e.key.toLowerCase() === 'm') mute(); if (e.code === 'KeyR' && mode === 'race' && W.state === 'race' && !paused && W.me.pushed && !W.me.done) rescue(W.me); });
+  const keys = {}; addEventListener('keydown', e => { if (/^(INPUT|TEXTAREA|VIDEO)$/.test(e.target.tagName)) return; if (e.ctrlKey && e.code !== 'ControlLeft' || e.metaKey || e.altKey) return; keys[e.code] = 1; if (mode === 'race' && !paused && (e.code === 'Space' || e.code.startsWith('Arrow'))) e.preventDefault(); if (e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyP') pause(!paused); if (e.key.toLowerCase() === 'm') mute(); if (e.code === 'KeyV' && W.online && Voice.mic) micTap(); if (e.code === 'KeyR' && mode === 'race' && W.state === 'race' && !paused && W.me.pushed && !W.me.done) rescue(W.me); });
   addEventListener('keyup', e => { keys[e.code] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; pause(true); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); }); const refit = () => { const n = App.fit(); showTouch(); if (n && ok) View.resize(); }; addEventListener('resize', refit); addEventListener('orientationchange', () => setTimeout(refit, 250)); document.addEventListener('focusout', () => setTimeout(refit, 300)); refit(); $('cv').addEventListener('pointerdown', () => Sound.start());
   let padP = false; function input() {
     const I = W.me.in, g = [...(navigator.getGamepads?.() || [])].find(Boolean), K = (...a) => a.some(k => keys[k]) ? 1 : 0; let l = K('ArrowLeft', 'KeyA'), r = K('ArrowRight', 'KeyD'), u = K('ArrowUp', 'KeyW'), d = K('ArrowDown', 'KeyS'), j = K('Space'), b = K('ShiftLeft', 'ShiftRight', 'KeyK'), c = K('KeyC', 'KeyJ'), hit = K('KeyF', 'KeyL');
@@ -157,7 +157,7 @@
     const host = R.host === Net.id, want = [R.course, R.night]; if (!lobC || lobC[0] !== want[0] || lobC[1] !== want[1] || !W.demo || W.pose) { lobC = want; W.demo = null; demo(); }
     const cs = COURSES.map((q, i) => courseAt(i, R.night));
     panel(`<div class="lob"><div><p class="sub">${O.codeL}</p><p class="code" dir="ltr">${esc(Net.code)}</p><button class="btn alt" id="cp">${O.copy}</button><p class="sub">${O.share}</p>
-      <ul class="crewL">${R.players.map(p => `<li><img src="${faces[p.pi] || faces[0]}" alt=""><b>${esc(p.name)}</b>${p.id === R.host ? `<small>${O.host}</small>` : ''}</li>`).join('')}</ul></div>
+      <ul class="crewL">${R.players.map(p => `<li data-v="${p.id}"><img src="${faces[p.pi] || faces[0]}" alt=""><b>${esc(p.name)}</b>${p.vo ? '<i class="vo" aria-hidden="true">🎤</i>' : ''}${p.id === R.host ? `<small>${O.host}</small>` : ''}</li>`).join('')}</ul>${Voice.ok() ? `<button class="btn alt" id="vo">${O.micOff}</button><p class="sub">${O.micS}</p>` : ''}</div>
       <div>${host ? `<h2>${T.pick}</h2><p class="sub">${O.all}</p><div class="mts">${cs.map((c, i) => `<button class="mt" data-i="${i}" aria-pressed="${i === R.course}">${peak(c, i)}<b>${T.courses[c.id][0]}</b><small>${T.courses[c.id][1]}</small></button>`).join('')}</div>
       <div class="seg" role="group" aria-label="${T.when}">${[T.day, T.nightB].map((t, i) => `<button data-n="${i}" aria-pressed="${i === R.night}">${t}</button>`).join('')}</div>`
       : `<h2>${T.courses[cs[R.course].id][0]}</h2><p class="sub">${T.courses[cs[R.course].id][1]}, ${R.night ? T.nightB : T.day}</p><p class="sub">${R.started ? O.started : O.wait}</p>`}</div></div>`,
@@ -165,16 +165,30 @@
     const p = $('panel'); if (host && R.players.length < 2) p.querySelector('.row .btn').disabled = true;
     p.querySelectorAll('[data-i]').forEach(e => e.onclick = () => { Sound.click(); Net.send({ t: 'set', course: +e.dataset.i, night: R.night }); });
     p.querySelectorAll('[data-n]').forEach(e => e.onclick = () => { Sound.click(); Net.send({ t: 'set', course: R.course, night: +e.dataset.n }); });
+    if ($('vo')) { $('vo').onclick = micTap; micShow(); }
     $('cp').onclick = async () => { Sound.click(); try { await navigator.clipboard.writeText(Net.code); $('cp').textContent = O.copied; } catch (e) { /* le code reste affiché */ } };
   }
-  function leave() { Net.close(true); lobC = null; W.online = false; title(); }
+  function leave() { Voice.stop(); Net.close(true); lobC = null; W.online = false; title(); }
   function mapInit() { $('map').innerHTML = '<i class="end"></i>' + W.riders.map((r, i) => `<i data-r="${i}" class="${r.me ? 'me' : ''}" style="background:${css(r.me ? r.c : r.who.jacket)}"></i>`).join('') + '<i class="sl" hidden></i>'; }
   const byId = id => W.riders.find(r => r.net && r.id === id);
-  function goRun(m) {
+  function goRun(m) { setTimeout(micShow, 0);
     finAt = 0; nextSent = false; W.count = clamp((m.at - Net.now()) / 1000, .4, 9);
     tagsInit(); enter(); W.count = clamp((m.at - Net.now()) / 1000, .4, 9);
   }
-  Net.on.room = () => { if (mode === 'lobby') lobby(); };
+  Net.on.room = () => { Voice.sync(Net.room); if (mode === 'lobby') lobby(); };
+  Net.on.rtc = m => Voice.signal(m);
+  // micro : un clic l'ouvre (le navigateur demande l'autorisation), les clics suivants le coupent ou le rallument
+  async function micTap() {
+    const O = T.on; Sound.click();
+    try { if (!Voice.mic) await Voice.start(); else Voice.setMute(!Voice.muted); } catch (e) { big(O.micNo, 1); const b = $('vo'); if (b) b.textContent = O.micNo; return; }
+    micShow();
+  }
+  function micShow() {
+    const O = T.on, t = !Voice.mic ? O.micOff : Voice.muted ? O.micMuted : O.micOn;
+    const b = $('vo'); if (b) { b.textContent = t; b.setAttribute('aria-pressed', !!Voice.mic && !Voice.muted); }
+    const h = $('mic'); h.hidden = !(W.online && Voice.ok()); h.textContent = Voice.mic && !Voice.muted ? '🎤' : '🔇'; h.title = t; h.classList.toggle('off', !Voice.mic || Voice.muted);
+  }
+  $('mic').onclick = micTap;
   Net.on.go = m => {
     if (m.run === 0) {
       const R = Net.room, crewL = (R ? R.players : []).filter(p => p.id !== Net.id); crewL.me = Net.id; lobC = null;
@@ -194,12 +208,17 @@
     panel(`<h2>${m.stop ? T.on.title : me.done === 1 ? T.win : me.done <= 3 ? T.pod(me.done) : T.lose(me.done)}</h2><div class="res">${board()}<dl><dt>${T.st.score}</dt><dd>${fmt(me.score)}</dd><dt>${T.st.best}</dt><dd>${fmt(W.stats.best)}</dd><dt>${T.st.gems}</dt><dd>${W.stats.gems}</dd></dl></div>`, [btn(T.again, lobby), btn(T.on.back, leave, true)]);
   };
   Net.on.lost = () => {
-    clearInterval(midT);
+    clearInterval(midT); Voice.stop(true);
     if (mode === 'race' && W.online) { W.online = false; W.riders = W.riders.filter(r => !r.net); tagsInit(); mapInit(); big(T.on.lost, 1); return; }
     if (mode === 'lobby' || (mode === 'end' && W.online)) { W.online = false; online(T.on.lost); }
   };
   online.tick = now => {
-    Net.tick(W.me); const me = W.me; if (!W.online || mode !== 'race' || W.state !== 'race' || !me.done) return;
+    Net.tick(W.me);
+    if (Voice.pcs.size || Voice.mic) {
+      if (mode === 'race') W.riders.forEach((r, i) => { if (tagE[i] && r.net) tagE[i].classList.toggle('talk', Voice.talking(r.id)); });
+      if (mode === 'lobby') document.querySelectorAll('.crewL [data-v]').forEach(e => e.classList.toggle('talk', Voice.talking(+e.dataset.v === Net.id ? 0 : +e.dataset.v)));
+      if (mode === 'race') $('mic').classList.toggle('talk', Voice.talking(0));
+    } const me = W.me; if (!W.online || mode !== 'race' || W.state !== 'race' || !me.done) return;
     if (!finAt) { finAt = now; Net.send({ t: 'fin', r: W.run, time: me.time }); setTimeout(() => mode === 'race' && W.online && big(T.on.waitF, 1), 1500); }
     else if (!nextSent && Net.room && Net.room.host === Net.id && now - finAt > 45000) { nextSent = true; Net.send({ t: 'next' }); }
   };
