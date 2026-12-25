@@ -30,8 +30,21 @@
   const tidy = () => { save.bi = clamp(save.bi | 0, 0, BOARDS.length - 1); save.pi = clamp(save.pi | 0, 0, PEOPLE.length - 1); save.ci = clamp(save.ci | 0, 0, COURSES.length - 1); save.night = save.night ? 1 : 0; }; tidy();
   const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), myName = () => save.name || T.you, setup = () => startEvent(courseAt(save.ci, save.night), BOARDS[save.bi], save.pi, myName());
   let lobC = null; function demo() { W.pose = null; W.demo = { lane: .1 }; if (lobC) startEvent(courseAt(lobC[0], lobC[1]), BOARDS[save.bi], save.pi, myName()); else setup(); W.count = .01; View.cam.snap = true; }
+  /* ---------- installer le jeu comme une application ---------- */
+  let instEv = null; const standalone = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+  const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function instShow() { const b = $('inst'); b.textContent = T.inst.btn; b.hidden = standalone() || !(instEv || iOS); }
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; instShow(); });
+  addEventListener('appinstalled', () => { instEv = null; instShow(); big(T.inst.done, 1); });
+  $('inst').onclick = async () => {
+    Sound.click();
+    if (instEv) { const e = instEv; instEv = null; e.prompt(); try { await e.userChoice; } catch (x) { /* fenêtre fermée */ } instShow(); return; }
+    panel(`<h2>${T.inst.btn}</h2><ol class="ios"><li>${T.inst.ios[0]}</li><li>${T.inst.ios[1]}</li><li>${T.inst.ios[2]}</li></ol>`, [btn(T.closeB, title)]);
+    $('title').hidden = true;
+  };
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { /* le jeu marche sans */ });
   function title() {
-    mode = 'title'; close(); if (W.pose) W.demo = null; W.pose = null; paused = false; $('hud').hidden = true; $('tags').innerHTML = ''; $('title').hidden = false; document.body.classList.remove('race'); document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; $('lead').textContent = T.lead; showTouch(); $('play').textContent = T.ride; $('how').textContent = T.how; $('who').hidden = !ACC; $('who').textContent = ACC && Account.name ? `${Account.name}, ${T.acc.stars(total(), COURSES.length * 3)}` : T.acc.link; $('mute').textContent = T.sound[+Sound.muted]; $('qual').textContent = T.q[qm]; $('online').hidden = !Net.ready(); $('online').textContent = T.on.btn;
+    mode = 'title'; close(); if (W.pose) W.demo = null; W.pose = null; paused = false; $('hud').hidden = true; $('tags').innerHTML = ''; $('title').hidden = false; document.body.classList.remove('race'); document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; $('lead').textContent = T.lead; showTouch(); $('play').textContent = T.ride; $('how').textContent = T.how; $('who').hidden = !ACC; $('who').textContent = ACC && Account.name ? `${Account.name}, ${T.acc.stars(total(), COURSES.length * 3)}` : T.acc.link; $('mute').textContent = T.sound[+Sound.muted]; $('qual').textContent = T.q[qm]; $('online').hidden = !Net.ready(); $('online').textContent = T.on.btn; instShow();
     $('langs').replaceChildren(...Object.keys(LANGS).filter(k => k !== lang).map(k => { const b = document.createElement('button'); b.className = 'txt'; b.lang = k; b.textContent = LANGS[k]; b.onclick = () => { lang = k; T = TEXT[k]; save.lang = k; store(); title(); }; return b; })); if (!W.demo) demo();
   }
   /* ---------- comptes ---------- */
@@ -134,7 +147,7 @@
   function tags() { const M = View.vp; W.riders.forEach((r, i) => { const e = tagE[i]; if (!e) return; const x = r.x, y = r.y + 2.65, z = r.z, w = M[3] * x + M[7] * y + M[11] * z + M[15], on = w > 4 && w < 75; e.style.opacity = on ? smooth(75, 45, w) : 0; if (on) e.style.transform = `translate(${((M[0] * x + M[4] * y + M[8] * z + M[12]) / w * .5 + .5) * App.w}px, ${(.5 - (M[1] * x + M[5] * y + M[9] * z + M[13]) / w * .5) * App.h}px) translate(-50%, -100%)`; }); }
   let last = 0, acc = 0; const DT = 1 / 120;
   function loop(now) {
-    requestAnimationFrame(loop); const ms = now - last; last = now; input(); if (paused) return; if (mode === 'guide') return Sound.tick(W.me, false, 0); const dt = Math.min(ms / 1000, W.online ? .25 : .05);
+    requestAnimationFrame(loop); const ms = now - last; last = now; input(); if (paused) return; if (mode === 'guide') return Sound.tick(W.me, false, 0); const dt = W.online ? Math.min(ms / 1000, .25) * (W.speed || 1) : Math.min(ms / 1000, .05);
     if (mode === 'pick') { W.t += dt; W.me.ph += dt; } else if (mode !== 'end' || W.state !== 'done') { acc += dt; while (acc >= DT) { step(DT); acc -= DT; } } else { W.t += dt; W.me.ph += dt; W.me.v *= .97; W.me.vx = W.me.vy = W.me.vz = 0; W.me.crash = 0; W.me.lean *= .9; }
     View.frame(dt, Math.min(ms, 100), mode); if (mode === 'race') tags(); if (Net.ws) online.tick(now); Sound.tick(W.me, mode === 'race' && W.state === 'race', W.sliding && mode === 'race' ? smooth(130, 10, W.me.z - W.slideZ) : 0); if (mode === 'race' && now - ht > 50) { ht = now; hud(); }
   }
@@ -159,12 +172,13 @@
     panel(`<div class="lob"><div><p class="sub">${O.codeL}</p><p class="code" dir="ltr">${esc(Net.code)}</p><button class="btn alt" id="cp">${O.copy}</button><p class="sub">${O.share}</p>
       <ul class="crewL">${R.players.map(p => `<li data-v="${p.id}"><img src="${faces[p.pi] || faces[0]}" alt=""><b>${esc(p.name)}</b>${p.vo ? '<i class="vo" aria-hidden="true">🎤</i>' : ''}${p.id === R.host ? `<small>${O.host}</small>` : ''}</li>`).join('')}</ul>${Voice.ok() ? `<button class="btn alt" id="vo">${O.micOff}</button><p class="sub">${O.micS}</p>` : ''}</div>
       <div>${host ? `<h2>${T.pick}</h2><p class="sub">${O.all}</p><div class="mts">${cs.map((c, i) => `<button class="mt" data-i="${i}" aria-pressed="${i === R.course}">${peak(c, i)}<b>${T.courses[c.id][0]}</b><small>${T.courses[c.id][1]}</small></button>`).join('')}</div>
-      <div class="seg" role="group" aria-label="${T.when}">${[T.day, T.nightB].map((t, i) => `<button data-n="${i}" aria-pressed="${i === R.night}">${t}</button>`).join('')}</div>`
-      : `<h2>${T.courses[cs[R.course].id][0]}</h2><p class="sub">${T.courses[cs[R.course].id][1]}, ${R.night ? T.nightB : T.day}</p><p class="sub">${R.started ? O.started : O.wait}</p>`}</div></div>`,
+      <div class="seg" role="group" aria-label="${T.when}">${[T.day, T.nightB].map((t, i) => `<button data-n="${i}" aria-pressed="${i === R.night}">${t}</button>`).join('')}</div><p class="sub">${O.speedL}</p><div class="seg" role="group" aria-label="${O.speedL}">${O.speeds.map((t, i) => `<button data-s="${i}" aria-pressed="${i === (R.speed ?? 1)}">${t}</button>`).join('')}</div><p class="sub">${O.speedS}</p>`
+      : `<h2>${T.courses[cs[R.course].id][0]}</h2><p class="sub">${T.courses[cs[R.course].id][1]}, ${R.night ? T.nightB : T.day}, ${O.speedL}: ${O.speeds[R.speed ?? 1]}</p><p class="sub">${R.started ? O.started : O.wait}</p>`}</div></div>`,
       [...(host ? [btn(R.players.length < 2 ? O.need2 : O.start, () => Net.send({ t: 'go' }))] : []), btn(O.back, leave, true)]);
     const p = $('panel'); if (host && R.players.length < 2) p.querySelector('.row .btn').disabled = true;
-    p.querySelectorAll('[data-i]').forEach(e => e.onclick = () => { Sound.click(); Net.send({ t: 'set', course: +e.dataset.i, night: R.night }); });
-    p.querySelectorAll('[data-n]').forEach(e => e.onclick = () => { Sound.click(); Net.send({ t: 'set', course: R.course, night: +e.dataset.n }); });
+    p.querySelectorAll('[data-i]').forEach(e => e.onclick = () => { Sound.click(); Net.send({ t: 'set', course: +e.dataset.i, night: R.night, speed: R.speed ?? 1 }); });
+    p.querySelectorAll('[data-n]').forEach(e => e.onclick = () => { Sound.click(); Net.send({ t: 'set', course: R.course, night: +e.dataset.n, speed: R.speed ?? 1 }); });
+    p.querySelectorAll('[data-s]').forEach(e => e.onclick = () => { Sound.click(); Net.send({ t: 'set', course: R.course, night: R.night, speed: +e.dataset.s }); });
     if ($('vo')) { $('vo').onclick = micTap; micShow(); }
     $('cp').onclick = async () => { Sound.click(); try { await navigator.clipboard.writeText(Net.code); $('cp').textContent = O.copied; } catch (e) { /* le code reste affiché */ } };
   }
@@ -172,8 +186,8 @@
   function mapInit() { $('map').innerHTML = '<i class="end"></i>' + W.riders.map((r, i) => `<i data-r="${i}" class="${r.me ? 'me' : ''}" style="background:${css(r.me ? r.c : r.who.jacket)}"></i>`).join('') + '<i class="sl" hidden></i>'; }
   const byId = id => W.riders.find(r => r.net && r.id === id);
   function goRun(m) { setTimeout(micShow, 0);
-    finAt = 0; nextSent = false; W.count = clamp((m.at - Net.now()) / 1000, .4, 9);
-    tagsInit(); enter(); W.count = clamp((m.at - Net.now()) / 1000, .4, 9);
+    finAt = 0; nextSent = false; const sp = W.speed || 1; W.count = clamp((m.at - Net.now()) / 1000 * sp, .4, 9);
+    tagsInit(); enter(); W.count = clamp((m.at - Net.now()) / 1000 * sp, .4, 9);
   }
   Net.on.room = () => { Voice.sync(Net.room); if (mode === 'lobby') lobby(); };
   Net.on.rtc = m => Voice.signal(m);
@@ -192,7 +206,7 @@
   Net.on.go = m => {
     if (m.run === 0) {
       const R = Net.room, crewL = (R ? R.players : []).filter(p => p.id !== Net.id); crewL.me = Net.id; lobC = null;
-      W.demo = null; W.pose = null; startEvent(courseAt(m.course, m.night), BOARDS[save.bi], save.pi, myName(), crewL); Sound.song(m.course); Sound.play(true); goRun(m);
+      W.demo = null; W.pose = null; startEvent(courseAt(m.course, m.night), BOARDS[save.bi], save.pi, myName(), crewL); W.speed = [1, .85, .7][m.speed ?? 0] || 1; Sound.song(m.course); Sound.play(true); goRun(m);
       setTimeout(() => mode === 'race' && W.run === 0 && hint('steer'), 400); return;
     }
     if (!W.online) return; endOnline(m.times || {}); mode = 'end'; $('tags').innerHTML = ''; tagE = []; View.cam.orbit = 2.6; View.cam.snap = true; $('hud').hidden = true;

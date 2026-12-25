@@ -94,3 +94,6 @@ html, body { overscroll-behavior: none; } .touch #title { padding-inline: calc(5
 #mic { position: absolute; z-index: 6; top: 70px; left: calc(14px + var(--sl, 0px)); width: 48px; height: 48px; border-radius: 50%; border: 0; font-size: 22px; background: rgba(10,22,40,.75); color: #fff; cursor: pointer; }
 #mic.off { opacity: .7; } #mic.talk { box-shadow: 0 0 0 4px #3ddc84; }
 #tags span.talk::before { content: '🔊 '; } .crewL li.talk { box-shadow: 0 0 0 3px #3ddc84; } .crewL .vo { font-style: normal; }
+
+/* installation */
+#title footer #inst { color: var(--yel); font-weight: 700; } .ios { text-align: start; line-height: 1.6; max-width: 560px; }
